@@ -183,6 +183,37 @@ console.log('Завантажую геокодинг-кеш та список б
 const cache = JSON.parse(readFileSync('geocode-cache.json', 'utf-8'));
 const expanded = loadExpanded();
 
+// Частина будівель в OSM вже має свої власні теги addr:street/addr:housenumber,
+// проставлені людиною-картографом, — для таких адрес геокодинг через Google
+// взагалі не потрібен і не може бути надійнішим: будівля вже точно прив'язана
+// до цього номера. Пріоритет: спершу цей прямий збіг, і лише як наступний
+// крок — геокодинг-кеш.
+const STREET_PREFIXES = [
+  'вулиця ', 'вул. ', 'проспект ', 'пр-т ', 'бульвар ', 'б-р ',
+  'провулок ', 'пров. ', 'площа ', 'шосе ', 'узвіз ', 'мікрорайон ',
+];
+function normStreet(s) {
+  let x = s.toLowerCase().trim();
+  for (const p of STREET_PREFIXES) {
+    if (x.startsWith(p)) {
+      x = x.slice(p.length).trim();
+      break;
+    }
+  }
+  return x;
+}
+function normHouse(s) {
+  return s.trim().toLowerCase().replace(/[^a-zа-яіїєʼ0-9]/g, '');
+}
+const osmAddrIndex = new Map();
+for (let i = 0; i < buildings.length; i++) {
+  const { addr_street: st, addr_housenumber: hn } = buildings[i].properties;
+  if (!st || !hn) continue;
+  const key = `${normStreet(st)}|${normHouse(hn)}`;
+  if (!osmAddrIndex.has(key)) osmAddrIndex.set(key, i);
+}
+console.log(`Будівель з власним тегом адреси в OSM: ${osmAddrIndex.size}`);
+
 const outFeatures = [];
 let strictMatches = 0;
 let nearestMatches = 0;
@@ -191,6 +222,7 @@ let noCoords = 0;
 let skippedCoveredByStreet = 0;
 let duplicateBuildingMatches = 0;
 let duplicateFallbackPoints = 0;
+let osmAddrTagMatches = 0;
 // Google інколи не може розпізнати адресу і мовчки повертає той самий
 // загальний пункт (площа, центр вулиці) для десятків різних номерів —
 // без дедуплікації кожен такий запис малював би ще один квадратик точно
@@ -201,6 +233,22 @@ for (const rec of expanded) {
   const queue = `${rec.cherga}.${rec.pid_cherga}`;
   if (streetLevelCovered.has(`${rec.street}|${queue}`)) {
     skippedCoveredByStreet++;
+    continue;
+  }
+  const osmIdx = osmAddrIndex.get(`${normStreet(rec.street)}|${normHouse(rec.house_number)}`);
+  if (osmIdx !== undefined && !buildings[osmIdx].__used) {
+    buildings[osmIdx].__used = true;
+    osmAddrTagMatches++;
+    outFeatures.push({
+      type: 'Feature',
+      geometry: buildings[osmIdx].geometry,
+      properties: {
+        address: `${rec.street}, ${rec.house_number}`,
+        queue,
+        match: 'osm_addr_tag',
+        height: REAL_HEIGHT_M,
+      },
+    });
     continue;
   }
   const key = `${rec.street}|${rec.house_number}`;
@@ -337,6 +385,7 @@ writeFileSync(
 );
 
 console.log(`\nІтого записів: ${outFeatures.length}`);
+console.log(`  за власним тегом адреси в OSM (без геокодингу): ${osmAddrTagMatches}`);
 console.log(`  з номерним геокодингом — точне влучення в контур: ${strictMatches}`);
 console.log(`  з номерним геокодингом — найближча будівля (<${NEAREST_THRESHOLD_M}м): ${nearestMatches}`);
 console.log(`  з номерним геокодингом — фолбек-точка: ${fallbackPoints}`);
