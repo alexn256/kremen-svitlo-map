@@ -189,6 +189,13 @@ let nearestMatches = 0;
 let fallbackPoints = 0;
 let noCoords = 0;
 let skippedCoveredByStreet = 0;
+let duplicateBuildingMatches = 0;
+let duplicateFallbackPoints = 0;
+// Google інколи не може розпізнати адресу і мовчки повертає той самий
+// загальний пункт (площа, центр вулиці) для десятків різних номерів —
+// без дедуплікації кожен такий запис малював би ще один квадратик точно
+// поверх попередніх.
+const usedFallbackPoints = new Set();
 
 for (const rec of expanded) {
   const queue = `${rec.cherga}.${rec.pid_cherga}`;
@@ -213,6 +220,14 @@ for (const rec of expanded) {
   const found = findBuilding(geo.lng, geo.lat);
 
   if (found) {
+    // Інша адреса (інший рядок джерела — різні вулиця/номер) уже потрапила в
+    // ту саму будівлю раніше в цьому циклі: кутові будинки з двома офіційними
+    // адресами, перейменовані вулиці тощо. Другий Feature з тим самим контуром
+    // малювався б буквально поверх першого — пропускаємо.
+    if (found.building.__used) {
+      duplicateBuildingMatches++;
+      continue;
+    }
     if (found.nearest) nearestMatches++;
     else strictMatches++;
     found.building.__used = true;
@@ -222,6 +237,12 @@ for (const rec of expanded) {
       properties: { address, queue, match: 'point_in_polygon', height: REAL_HEIGHT_M },
     });
   } else {
+    const fbKey = `${geo.lng.toFixed(7)},${geo.lat.toFixed(7)}`;
+    if (usedFallbackPoints.has(fbKey)) {
+      duplicateFallbackPoints++;
+      continue;
+    }
+    usedFallbackPoints.add(fbKey);
     fallbackPoints++;
     outFeatures.push({
       type: 'Feature',
@@ -247,19 +268,31 @@ function ringCentroid(ring) {
   for (let i = 0; i < ring.length - 1; i++) { sx += ring[i][0]; sy += ring[i][1]; n++; }
   return [sx / n, sy / n];
 }
-function markUsedNear(lng, lat) {
+function usedBuildingsNear(lng, lat) {
+  const out = [];
   for (const i of centroidIndex.get(cellKey(lng, lat)) ?? []) {
     const [bx, by] = ringCentroid(buildings[i].geometry.coordinates[0]);
-    if (metersBetween(lng, lat, bx, by) < 3) buildings[i].__used = true;
+    if (metersBetween(lng, lat, bx, by) < 3) out.push(buildings[i]);
   }
+  return out;
 }
 
 let streetLevelFeatures = 0;
+let duplicateStreetAreaSkips = 0;
 for (const s of streetLevel) {
   const queue = `${s.cherga}.${s.pid_cherga}`;
   for (const ring of s.rings) {
     const [cx, cy] = ringCentroid(ring);
-    markUsedNear(cx, cy);
+    const matches = usedBuildingsNear(cx, cy);
+    // Та сама будівля вже намальована раніше — точним номерним геокодингом
+    // або street_area іншої вулиці, чий Overpass-буфер її теж зачепив (дві
+    // близькі вулиці можуть ділити прикордонний будинок). Другий контур
+    // ліг би точно поверх першого — пропускаємо.
+    if (matches.some((b) => b.__used)) {
+      duplicateStreetAreaSkips++;
+      continue;
+    }
+    for (const b of matches) b.__used = true;
     outFeatures.push({
       type: 'Feature',
       geometry: { type: 'Polygon', coordinates: [ring] },
@@ -298,6 +331,9 @@ console.log(`  з номерним геокодингом — найближча
 console.log(`  з номерним геокодингом — фолбек-точка: ${fallbackPoints}`);
 console.log(`  пропущено (немає координат): ${noCoords}`);
 console.log(`  пропущено (вулицю покрито напряму через OSM): ${skippedCoveredByStreet}`);
+console.log(`  пропущено (інша адреса вже зайняла ту саму будівлю): ${duplicateBuildingMatches}`);
+console.log(`  пропущено (геокодер повернув ту саму точку, що й інша адреса): ${duplicateFallbackPoints}`);
 console.log(`  будівель напряму з вулиці (без конкретного номера): ${streetLevelFeatures}`);
+console.log(`  пропущено (вулиця зайняла будівлю, вже використану іншою): ${duplicateStreetAreaSkips}`);
 console.log(`  реальних будівель міста поза графіком (сірі "невідомо"): ${unmatchedFeatures}`);
 console.log('Записано в public/houses.geojson');

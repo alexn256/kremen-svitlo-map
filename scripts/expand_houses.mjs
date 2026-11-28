@@ -18,10 +18,34 @@ export function expandHouseNumber(raw) {
 export function loadExpanded(path = 'data/kremenchuk_addresses.json') {
   const raw = JSON.parse(readFileSync(path, 'utf-8'));
   const expanded = [];
+  // Джерельний список інколи містить діапазони, що перетинаються для тієї ж
+  // вулиці й черги (напр. Сумська: "58-101" та "66-113" обидва під 1.2) —
+  // механічне розгортання дало б той самий будинок двічі, що нижче по
+  // пайплайну малювалося б як буквально задвоєний об'єкт на карті. Лишаємо
+  // першу появу (street, house_number); конфлікт різних черг для того самого
+  // номера — це вже розбіжність у самому джерелі, не помилка розгортання.
+  const seen = new Map();
+  let rangeOverlaps = 0;
+  let queueConflicts = 0;
   for (const rec of raw) {
     for (const house of expandHouseNumber(rec.house_number)) {
+      const key = `${rec.street}|${house}`;
+      const prevIdx = seen.get(key);
+      if (prevIdx !== undefined) {
+        rangeOverlaps++;
+        const prev = expanded[prevIdx];
+        if (prev.cherga !== rec.cherga || prev.pid_cherga !== rec.pid_cherga) queueConflicts++;
+        continue;
+      }
+      seen.set(key, expanded.length);
       expanded.push({ ...rec, house_number: house, source_range: rec.house_number });
     }
+  }
+  if (rangeOverlaps > 0) {
+    console.log(
+      `Перетинів діапазонів номерів (той самий будинок у 2+ рядках джерела): ${rangeOverlaps}` +
+        (queueConflicts > 0 ? `, з них з конфліктом черги: ${queueConflicts}` : ''),
+    );
   }
   return expanded;
 }
