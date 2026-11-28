@@ -13,7 +13,7 @@ function startMinutes(t: string): number {
 }
 
 /** Кінець інтервалу як хвилини: "00:00" означає північ (1440), а не початок доби. */
-function endMinutes(t: string): number {
+export function endMinutes(t: string): number {
   const minutes = startMinutes(t);
   return minutes === 0 ? 24 * 60 : minutes;
 }
