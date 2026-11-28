@@ -196,7 +196,7 @@ body {
   left: 50%;
   width: 170px;
   margin: 0;
-  transform: translate(-50%, -50%) rotate(-90deg);
+  transform: translate(-50%, -50%) rotate(90deg);
   accent-color: #7bc67e;
   cursor: pointer;
 }
