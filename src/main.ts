@@ -280,6 +280,49 @@ map.addControl(new ViewToggle(), 'top-right');
 map.addControl(new StyleToggle(), 'top-right');
 map.addControl(new RefreshControl(), 'top-right');
 
+// ---------- лічильник відвідувачів (GoatCounter) ----------
+// Той самий стек контролів, що й вище (RefreshControl) — MapLibre сам
+// розводить їх по висоті, нічого вручну позиціонувати не треба.
+
+class VisitCounterControl implements maplibregl.IControl {
+  readonly el = document.createElement('div');
+  onAdd(): HTMLElement {
+    const wrap = document.createElement('div');
+    wrap.className = 'maplibregl-ctrl maplibregl-ctrl-group visit-counter-ctrl';
+    this.el.className = 'visit-counter';
+    wrap.appendChild(this.el);
+    return wrap;
+  }
+  onRemove(): void {}
+}
+
+if (GOATCOUNTER_URL) {
+  const countScript = document.createElement('script');
+  countScript.async = true;
+  countScript.src = 'https://gc.zgo.at/count.js';
+  countScript.dataset.goatcounter = `${GOATCOUNTER_URL}/count`;
+  document.head.appendChild(countScript);
+
+  const visitCounterCtrl = new VisitCounterControl();
+  map.addControl(visitCounterCtrl, 'top-right');
+
+  // Власний вигляд замість вбудованого iframe-віджета GoatCounter (його не
+  // достилізувати нашим CSS — читаємо готове число з публічного JSON і
+  // малюємо його сюди самі.
+  const eye = document.createElement('span');
+  eye.textContent = '👁';
+  const countValue = document.createElement('span');
+  countValue.className = 'visit-counter-value';
+  visitCounterCtrl.el.append(eye, countValue);
+
+  fetch(`${GOATCOUNTER_URL}/counter/TOTAL.json`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data: { count_unique?: string } | null) => {
+      if (data?.count_unique) countValue.textContent = Number(data.count_unique).toLocaleString('uk-UA');
+    })
+    .catch(() => {});
+}
+
 // ---------- сітка черг: легенда + вибір одним тапом ----------
 // Кожна кнопка — незалежний перемикач «підсвічена/пригашена» для своєї
 // черги. ALL — масовий перемикач: підсвічені зараз усі → гасить усі,
@@ -372,35 +415,6 @@ const footer = document.getElementById('app-footer')!;
 footer.innerHTML =
   `© ${new Date().getFullYear()} ${escapeHtml(APP_TITLE)} · Усі права захищені · ` +
   `Створено <a href="${AUTHOR_URL}" target="_blank" rel="noopener">${escapeHtml(AUTHOR_HANDLE)}</a>`;
-
-// ---------- лічильник відвідувачів (GoatCounter) ----------
-// Порожній GOATCOUNTER_URL (локальна розробка) лишає #visit-counter пустим,
-// і він сам ховається через `.visit-counter:empty` у стилях.
-
-if (GOATCOUNTER_URL) {
-  const countScript = document.createElement('script');
-  countScript.async = true;
-  countScript.src = 'https://gc.zgo.at/count.js';
-  countScript.dataset.goatcounter = `${GOATCOUNTER_URL}/count`;
-  document.head.appendChild(countScript);
-
-  // Власний вигляд замість вбудованого iframe-віджета GoatCounter (його не
-  // достилізувати нашим CSS — читаємо готове число з публічного JSON і
-  // малюємо його сюди самі.
-  const visitCounter = document.getElementById('visit-counter')!;
-  const eye = document.createElement('span');
-  eye.textContent = '👁';
-  const countValue = document.createElement('span');
-  countValue.className = 'visit-counter-value';
-  visitCounter.append(eye, countValue);
-
-  fetch(`${GOATCOUNTER_URL}/counter/TOTAL.json`)
-    .then((r) => (r.ok ? r.json() : null))
-    .then((data: { count_unique?: string } | null) => {
-      if (data?.count_unique) countValue.textContent = Number(data.count_unique).toLocaleString('uk-UA');
-    })
-    .catch(() => {});
-}
 
 // ---------- плашка статусу ----------
 

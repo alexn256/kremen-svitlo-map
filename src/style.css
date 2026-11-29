@@ -15,14 +15,12 @@ body {
  * напівпрозора підкладка тонула у блідо-сірій основі карти. Функціональні
  * кнопки (зум, 2D/3D, черга, оновити) лишаються у рідному білому стилі
  * maplibregl-ctrl — так вони не плутаються з інформаційними плашками.
+ * Лічильник відвідувачів — виняток: він живе у тому ж правому стеку
+ * контролів (щоб MapLibre сам розводив їх по висоті), але лишається
+ * темною інформаційною плашкою, не кнопкою.
  */
 
 .status-bar {
-  position: fixed;
-  left: 50%;
-  bottom: calc(16px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  z-index: 5;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -41,6 +39,9 @@ body {
   letter-spacing: 0.1px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  max-width: calc(100vw - 20px);
+  overflow: hidden;
+  text-overflow: ellipsis;
   pointer-events: none;
   transition: background 0.3s ease;
 }
@@ -359,27 +360,27 @@ body {
   text-decoration: underline;
 }
 
-/* ---------- лічильник відвідувачів ---------- */
+/* ---------- лічильник відвідувачів ----------
+ * Живе у правому стеку контролів (поруч із «оновити») — MapLibre сам
+ * розводить контроли одного кута по висоті, тож він більше не наїжджає
+ * то на атрибуцію карти, то на підвал на мобільному.
+ */
+
+.visit-counter-ctrl {
+  background: transparent;
+  box-shadow: none;
+}
 
 .visit-counter {
-  position: fixed;
-  right: 10px;
-  /* Той самий кут займає атрибуція карти (OpenFreeMap/OSM) — піднято над нею. */
-  bottom: calc(34px + env(safe-area-inset-bottom));
-  z-index: 5;
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 10.5px;
+  font-size: 11px;
   color: rgba(255, 255, 255, 0.85);
   background: rgba(22, 22, 26, 0.78);
-  padding: 3px 9px;
+  padding: 4px 9px;
   border-radius: 8px;
   pointer-events: none;
-}
-
-.visit-counter:empty {
-  display: none;
 }
 
 .visit-counter-value {
@@ -398,11 +399,8 @@ body {
     font-size: 10px;
   }
 
-  /*
-   * На вузьких екранах обидві плашки розтягуються майже на всю ширину й
-   * накладаються одна на одну — рознесли по висоті: підвал ближче до краю,
-   * статус-бар над ним.
-   */
+  /* На вузьких екранах підвал розтягуємо майже на всю ширину — інакше
+     довгий текст (копірайт + автор) не влазить і переноситься незграбно. */
   .app-footer {
     left: 8px;
     right: 8px;
@@ -411,16 +409,12 @@ body {
     font-size: 9.5px;
   }
 
+  /* Довге "застаріло" повідомлення інакше наїжджає на стек контролів
+     (зум/2D/стиль/оновити/лічильник) праворуч — звужуємо й дозволяємо
+     перенос замість обрізання по одному рядку. */
   .status-bar {
-    bottom: calc(40px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 90px);
+    white-space: normal;
     font-size: 12px;
-  }
-
-  /* Футер тепер на всю ширину — піднімаємо лічильник на той самий рівень,
-     що й статус-бар, щоб вони не наїжджали. */
-  .visit-counter {
-    bottom: calc(40px + env(safe-area-inset-bottom));
-    right: 8px;
-    font-size: 9.5px;
   }
 }
