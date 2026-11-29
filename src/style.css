@@ -348,8 +348,15 @@ body {
 }
 
 .app-footer a {
-  color: inherit;
+  color: #7bc67e;
+  font-weight: 600;
+  text-decoration: none;
   pointer-events: auto;
+}
+
+.app-footer a:hover,
+.app-footer a:focus-visible {
+  text-decoration: underline;
 }
 
 @media (max-width: 420px) {
