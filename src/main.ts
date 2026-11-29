@@ -315,7 +315,9 @@ if (GOATCOUNTER_URL) {
   countValue.className = 'visit-counter-value';
   visitCounterCtrl.el.append(eye, countValue);
 
-  fetch(`${GOATCOUNTER_URL}/counter/TOTAL.json`)
+  // Без `start` цей ендпоінт, попри документацію, рахує лише "сьогодні" —
+  // беремо дату з запасом, щоб отримати справжній підсумок за весь час.
+  fetch(`${GOATCOUNTER_URL}/counter/TOTAL.json?start=2020-01-01`)
     .then((r) => (r.ok ? r.json() : null))
     .then((data: { count_unique?: string } | null) => {
       if (data?.count_unique) countValue.textContent = Number(data.count_unique).toLocaleString('uk-UA');
