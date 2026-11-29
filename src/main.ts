@@ -375,15 +375,22 @@ footer.innerHTML =
 // ---------- плашка статусу ----------
 
 const statusBar = document.getElementById('status-bar')!;
+const statusDot = document.createElement('span');
+statusDot.className = 'status-dot';
+const statusText = document.createElement('span');
+statusText.className = 'status-text';
+statusBar.append(statusDot, statusText);
+
 function renderStatusBar(): void {
   const stale = current.stale;
-  statusBar.className = 'status-bar' + (stale ? ' stale' : '');
+  const loading = !current.lastSuccess && !stale;
+  statusBar.className = 'status-bar' + (stale ? ' stale' : '') + (loading ? ' loading' : '');
   if (!current.lastSuccess) {
-    statusBar.textContent = stale ? 'Не вдалося отримати статус' : 'Завантаження…';
+    statusText.textContent = stale ? 'Не вдалося отримати статус' : 'Завантаження…';
     return;
   }
   const t = current.payload?.updated_at ?? current.lastSuccess.toLocaleTimeString('uk-UA');
-  statusBar.textContent = stale ? `⚠ Дані застаріли · останнє оновлення ${t}` : `Оновлено ${t}`;
+  statusText.textContent = stale ? `⚠ Дані застаріли · останнє оновлення ${t}` : `Оновлено ${t}`;
 }
 
 function escapeHtml(s: string): string {
