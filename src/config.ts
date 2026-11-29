@@ -5,8 +5,8 @@ export const POLL_INTERVAL_MS: number = Number(import.meta.env.VITE_POLL_INTERVA
 
 /** Стилі карти, між якими перемикає кнопка в правому верхньому куті. */
 export const MAP_STYLES: { label: string; url: string }[] = [
-  { label: 'Кольорова', url: 'https://tiles.openfreemap.org/styles/liberty' },
   { label: 'Світла', url: 'https://tiles.openfreemap.org/styles/positron' },
+  { label: 'Кольорова', url: 'https://tiles.openfreemap.org/styles/liberty' },
   { label: 'Темна', url: 'https://tiles.openfreemap.org/styles/dark' },
 ];
 
