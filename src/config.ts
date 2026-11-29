@@ -3,6 +3,9 @@ import type { QueueState } from './types';
 export const STATUS_URL: string = import.meta.env.VITE_STATUS_URL || '/status.mock.json';
 export const POLL_INTERVAL_MS: number = Number(import.meta.env.VITE_POLL_INTERVAL_MS) || 45_000;
 
+/** Лічильник відвідувачів GoatCounter; порожній рядок вимикає трекінг (локальна розробка). */
+export const GOATCOUNTER_URL: string = import.meta.env.VITE_GOATCOUNTER_URL || '';
+
 /** Стилі карти, між якими перемикає кнопка в правому верхньому куті. */
 export const MAP_STYLES: { label: string; url: string }[] = [
   { label: 'Світла', url: 'https://tiles.openfreemap.org/styles/positron' },

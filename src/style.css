@@ -359,6 +359,33 @@ body {
   text-decoration: underline;
 }
 
+/* ---------- лічильник відвідувачів ---------- */
+
+.visit-counter {
+  position: fixed;
+  right: 10px;
+  bottom: calc(6px + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(22, 22, 26, 0.78);
+  padding: 3px 9px;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.visit-counter:empty {
+  display: none;
+}
+
+.visit-counter-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 420px) {
   .app-title {
     font-size: 13px;
@@ -386,5 +413,13 @@ body {
   .status-bar {
     bottom: calc(40px + env(safe-area-inset-bottom));
     font-size: 12px;
+  }
+
+  /* Футер тепер на всю ширину — піднімаємо лічильник на той самий рівень,
+     що й статус-бар, щоб вони не наїжджали. */
+  .visit-counter {
+    bottom: calc(40px + env(safe-area-inset-bottom));
+    right: 8px;
+    font-size: 9.5px;
   }
 }
